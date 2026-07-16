@@ -1,0 +1,20 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+*.env
+!.env.example
+
+# ML Models
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Datasets
+datasets/
+runs/
+
+# OS
+.DS_Store

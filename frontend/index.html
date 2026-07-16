@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍳 Photo to Recipe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f9f5f0; color: #333; }
+
+    /* Nav */
+    nav {
+      background: #e07b39;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    nav h1 { color: white; font-size: 1.3rem; }
+    .nav-tabs { display: flex; gap: 8px; }
+    .nav-tab {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+    .nav-tab.active, .nav-tab:hover { background: rgba(255,255,255,0.4); }
+
+    /* Pages */
+    .page { display: none; padding: 20px; max-width: 750px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    .subtitle { text-align: center; color: #888; margin-bottom: 24px; font-size: 0.95rem; }
+
+    /* Upload Zone */
+    #upload-zone {
+      border: 3px dashed #e07b39;
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: white;
+      transition: background 0.2s;
+      position: relative;
+    }
+    #upload-zone:hover { background: #fff5ee; }
+    #upload-zone .icon { font-size: 3rem; margin-bottom: 10px; }
+    #upload-zone p { color: #888; font-size: 0.9rem; }
+    #upload-zone small { color: #bbb; font-size: 0.8rem; display: block; margin-top: 6px; }
+
+    /* Camera buttons */
+    .upload-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .upload-btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .upload-btn.gallery { background: #e07b39; color: white; }
+    .upload-btn.camera { background: #333; color: white; }
+    #file-input, #camera-input { display: none; }
+
+    /* Preview grid */
+    #preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .preview-thumb {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid #e07b39;
+    }
+
+    /* Section card */
+    .section {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .section h2 { margin-bottom: 14px; font-size: 1rem; color: #444; }
+
+    /* Chips */
+    #chips-container { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+    .chip {
+      background: #fff0e6;
+      border: 1px solid #e07b39;
+      color: #e07b39;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip.low-conf { background: #fff8e1; border-color: #ffc107; color: #996600; }
+    .chip .remove { cursor: pointer; font-weight: bold; font-size: 1rem; }
+    .chip .remove:hover { color: red; }
+
+    /* Add ingredient manually */
+    .add-ingredient {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .add-ingredient input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .add-ingredient button {
+      padding: 8px 16px;
+      background: #e07b39;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    /* Options */
+    .options { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .options input, .options select {
+      flex: 1;
+      min-width: 130px;
+      padding: 9px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .options input:focus, .options select:focus { border-color: #e07b39; outline: none; }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 14px;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .btn-primary { background: #e07b39; color: white; }
+    .btn-primary:hover { background: #c96a2a; }
+    .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-dark { background: #333; color: white; }
+    .btn-dark:hover { background: #111; }
+    .btn-outline {
+      background: white;
+      border: 2px solid #e07b39;
+      color: #e07b39;
+    }
+
+    /* Loader */
+    .loader {
+      text-align: center;
+      padding: 20px;
+      color: #888;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* Recipe */
+    .recipe-title { font-size: 1.5rem; color: #e07b39; font-weight: 700; margin-bottom: 8px; }
+    .recipe-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .recipe-meta span {
+      background: #f5f5f5;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: #555;
+    }
+    .recipe-meta .diet { background: #e8f5e9; color: #2e7d32; }
+    h3.rh { font-size: 0.95rem; color: #444; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #f0f0f0; }
+    .ing-list { list-style: none; }
+    .ing-list li { padding: 6px 0; border-bottom: 1px solid #f9f9f9; font-size: 0.92rem; }
+    .ing-list li::before { content: "• "; color: #e07b39; font-weight: bold; }
+    .steps-list { list-style: none; }
+    .steps-list li { padding: 10px 0; border-bottom: 1px solid #f5f5f5; display: flex; gap: 12px; font-size: 0.92rem; }
+    .step-num {
+      background: #e07b39; color: white;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: bold; flex-shrink: 0;
+    }
+    .step-time { color: #bbb; font-size: 0.78rem; margin-top: 3px; }
+    .variations-box { background: #f9f5f0; padding: 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.9; }
+    .tip-box { background: #fff8e1; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 6px; margin-top: 12px; font-size: 0.88rem; }
+
+    /* History */
+    #history-list { display: flex; flex-direction: column; gap: 12px; }
+    .history-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+    .history-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .history-card h3 { font-size: 1rem; color: #333; margin-bottom: 4px; }
+    .history-card p { font-size: 0.8rem; color: #888; }
+    .history-card .arrow { color: #e07b39; font-size: 1.3rem; }
+    .history-card .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px 8px;
+    }
+    .history-card .delete-btn:hover { color: red; }
+    #no-history { text-align: center; color: #aaa; padding: 40px 0; }
+
+    @media print {
+      nav, #upload-zone, #detection-section, .btn, .nav-tabs { display: none !important; }
+      .page { display: block !important; padding: 0; }
+    }
+    @media (max-width: 500px) {
+      nav h1 { font-size: 1rem; }
+      .nav-tab { padding: 6px 10px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🍳 Photo → Recipe</h1>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">🏠 Home</button>
+    <button class="nav-tab" onclick="showPage('history')">📖 History</button>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <p class="subtitle" style="margin-top:20px">Upload one or more food photos — dish or ingredients</p>
+
+  <!-- Upload Zone -->
+  <div id="upload-zone">
+    <div class="icon">📸</div>
+    <p>Drag & drop food photos here</p>
+    <small>Supports multiple images at once</small>
+    <div class="upload-buttons">
+      <button class="upload-btn gallery" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+        🖼️ Choose Photos
+      </button>
+      <button class="upload-btn camera" onclick="event.stopPropagation(); document.getElementById('camera-input').click()">
+        📷 Take Photo
+      </button>
+    </div>
+    <input type="file" id="file-input" accept="image/*" multiple>
+    <input type="file" id="camera-input" accept="image/*" capture="environment">
+    <div id="preview-grid"></div>
+  </div>
+
+  <!-- Detection Section -->
+  <div class="section" id="detection-section" style="display:none">
+    <h2>🥕 Detected Ingredients
+      <span style="font-size:0.72rem;color:#bbb;font-weight:normal"> — remove wrong ones or add missing</span>
+    </h2>
+    <div id="chips-container"></div>
+
+    <!-- Manually add ingredient -->
+    <div class="add-ingredient">
+      <input type="text" id="manual-input" placeholder="Add ingredient manually..." 
+             onkeydown="if(event.key==='Enter') addManual()">
+      <button onclick="addManual()">+ Add</button>
+    </div>
+
+    <div class="options">
+      <select id="servings">
+        <option value="1">1 serving</option>
+        <option value="2" selected>2 servings</option>
+        <option value="4">4 servings</option>
+        <option value="6">6 servings</option>
+      </select>
+      <input id="cuisine" placeholder="Cuisine (Italian, Indian...)" type="text">
+      <input id="dietary" placeholder="Dietary (vegan, keto...)" type="text">
+    </div>
+
+    <button class="btn btn-primary" id="generate-btn" onclick="generateRecipe()">
+      ✨ Generate Recipe
+    </button>
+  </div>
+
+  <!-- Recipe Section -->
+  <div class="section" id="recipe-section" style="display:none">
+    <div id="recipe-loader" class="loader" style="display:none">🍳 Cooking up your recipe...</div>
+    <div id="recipe-content"></div>
+    <div id="recipe-actions" style="display:none">
+      <button class="btn btn-outline" onclick="saveRecipe()">💾 Save Recipe</button>
+      <button class="btn btn-dark" onclick="window.print()" style="margin-top:8px">🖨️ Print Recipe</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin: 20px 0 16px">
+    <h2 style="font-size:1.1rem">📖 Saved Recipes</h2>
+    <button onclick="clearHistory()" 
+      style="background:none;border:1px solid #ddd;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:0.8rem;color:#888">
+      Clear All
+    </button>
+  </div>
+  <div id="history-list"></div>
+  <div id="no-history">No saved recipes yet.<br><br>Generate a recipe and click 💾 Save!</div>
+</div>
+
+<script>
+  const API = "http://localhost:8000";
+  let detectedItems = [];
+  let currentRecipe = null;
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[ch]));
+  }
+
+  // ── Page Navigation ───────────────────────────────
+  function showPage(name) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.getElementById(`page-${name}`).classList.add("active");
+    event.target.classList.add("active");
+    if (name === "history") renderHistory();
+  }
+
+  // ── File Inputs ───────────────────────────────────
+  document.getElementById("file-input").addEventListener("change", e => {
+    handleFiles(Array.from(e.target.files));
+  });
+  document.getElementById("camera-input").addEventListener("change", e => {
+    handleFiles(Array.from(e.target.files));
+  });
+
+  // Drag and drop
+  const uploadZone = document.getElementById("upload-zone");
+  uploadZone.addEventListener("dragover", e => { e.preventDefault(); uploadZone.style.background = "#fff5ee"; });
+  uploadZone.addEventListener("dragleave", () => { uploadZone.style.background = "white"; });
+  uploadZone.addEventListener("drop", e => {
+    e.preventDefault();
+    uploadZone.style.background = "white";
+    handleFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith("image/")));
+  });
+
+  async function handleFiles(files) {
+    if (!files.length) return;
+
+    // Show previews
+    const grid = document.getElementById("preview-grid");
+    grid.innerHTML = "";
+    files.forEach(file => {
+      const img = document.createElement("img");
+      img.className = "preview-thumb";
+      img.src = URL.createObjectURL(file);
+      grid.appendChild(img);
+    });
+
+    // Reset
+    document.getElementById("recipe-section").style.display = "none";
+    document.getElementById("recipe-content").innerHTML = "";
+    document.getElementById("detection-section").style.display = "none";
+    detectedItems = [];
+    currentRecipe = null;
+
+    // Show loader
+    const loader = document.createElement("div");
+    loader.className = "loader";
+    loader.id = "detect-loader";
+    loader.textContent = `🔍 Analyzing ${files.length} image${files.length > 1 ? "s" : ""}...`;
+    uploadZone.appendChild(loader);
+
+    try {
+      let endpoint, formData;
+
+      if (files.length === 1) {
+        // Single image
+        endpoint = `${API}/detect`;
+        formData = new FormData();
+        formData.append("file", files[0]);
+      } else {
+        // Multiple images
+        endpoint = `${API}/detect-multiple`;
+        formData = new FormData();
+        files.forEach(f => formData.append("files", f));
+      }
+
+      const res = await fetch(endpoint, { method: "POST", body: formData });
+      if (!res.ok) throw new Error("Detection failed");
+
+      const data = await res.json();
+      detectedItems = data.items;
+      renderChips(detectedItems, data.meta.low_confidence || []);
+      document.getElementById("detection-section").style.display = "block";
+
+    } catch (err) {
+      alert("❌ Detection failed. Make sure backend is running on port 8000.");
+      console.error(err);
+    } finally {
+      document.getElementById("detect-loader")?.remove();
+    }
+  }
+
+  // ── Chips ─────────────────────────────────────────
+  function renderChips(items, lowConf) {
+    const container = document.getElementById("chips-container");
+    container.innerHTML = "";
+    if (items.length === 0) {
+      container.innerHTML = `<span style="color:#aaa;font-size:0.88rem">Nothing detected — add ingredients manually below</span>`;
+      return;
+    }
+    items.forEach((item, idx) => {
+      const isLow = lowConf.includes(item.label);
+      const chip = document.createElement("div");
+      chip.className = `chip ${isLow ? "low-conf" : ""}`;
+      chip.innerHTML = `
+        <span>${escapeHTML(item.label)}</span>
+        <span style="opacity:0.5;font-size:0.75rem">${Math.round(Number(item.score || 0) * 100)}%</span>
+        ${isLow ? '<span title="Low confidence">⚠️</span>' : ""}
+        <span class="remove" onclick="removeChip(${idx})">×</span>
+      `;
+      container.appendChild(chip);
+    });
+  }
+
+  function removeChip(idx) {
+    detectedItems.splice(idx, 1);
+    renderChips(detectedItems, []);
+  }
+
+  function addManual() {
+    const input = document.getElementById("manual-input");
+    const val = input.value.trim().toLowerCase();
+    if (!val) return;
+    if (detectedItems.find(i => i.label === val)) {
+      input.value = "";
+      return;
+    }
+    detectedItems.push({ label: val, score: 1.0, x1: 0, y1: 0, x2: 0, y2: 0 });
+    renderChips(detectedItems, []);
+    input.value = "";
+  }
+
+  // ── Generate Recipe ───────────────────────────────
+  async function generateRecipe() {
+    if (detectedItems.length === 0) {
+      alert("Add at least one ingredient first!");
+      return;
+    }
+
+    const btn = document.getElementById("generate-btn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Generating...";
+
+    const recipeSection = document.getElementById("recipe-section");
+    const recipeLoader = document.getElementById("recipe-loader");
+    recipeSection.style.display = "block";
+    recipeLoader.style.display = "block";
+    document.getElementById("recipe-content").innerHTML = "";
+    document.getElementById("recipe-actions").style.display = "none";
+    recipeSection.scrollIntoView({ behavior: "smooth" });
+
+    try {
+      const payload = {
+        items: detectedItems,
+        servings: parseInt(document.getElementById("servings").value),
+        style: document.getElementById("cuisine").value.trim(),
+        dietary: document.getElementById("dietary").value.trim()
+      };
+
+      const res = await fetch(`${API}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error("Generation failed");
+
+      const data = await res.json();
+      currentRecipe = data.recipe;
+      renderRecipe(currentRecipe);
+      document.getElementById("recipe-actions").style.display = "block";
+
+    } catch (err) {
+      document.getElementById("recipe-content").innerHTML =
+        `<p style="color:red">❌ Failed to generate recipe. Check backend terminal for error.</p>`;
+    } finally {
+      recipeLoader.style.display = "none";
+      btn.disabled = false;
+      btn.textContent = "✨ Generate Recipe";
+    }
+  }
+
+  // ── Render Recipe ─────────────────────────────────
+  function renderRecipe(r) {
+    const ingredients = Array.isArray(r.ingredients) ? r.ingredients : [];
+    const stepsList = Array.isArray(r.steps) ? r.steps : [];
+    const variations = Array.isArray(r.variations) ? r.variations : [];
+
+    const ings = ingredients.map(i =>
+      `<li><strong>${escapeHTML(i.quantity)} ${escapeHTML(i.unit)}</strong> &nbsp;${escapeHTML(i.item)}</li>`
+    ).join("");
+
+    const steps = stepsList.map((s, idx) => `
+      <li>
+        <div class="step-num">${idx + 1}</div>
+        <div>
+          <div>${escapeHTML(s.instruction)}</div>
+          ${s.time ? `<div class="step-time">⏱ ${escapeHTML(s.time)}</div>` : ""}
+        </div>
+      </li>
+    `).join("");
+
+    const vars = variations.map(v => `• ${escapeHTML(v)}`).join("<br>");
+    const diet = r.dietary_notes && r.dietary_notes !== "none"
+      ? `<span class="diet">🥗 ${escapeHTML(r.dietary_notes)}</span>` : "";
+
+    document.getElementById("recipe-content").innerHTML = `
+      <div class="recipe-title">🍽️ ${escapeHTML(r.title)}</div>
+      <div class="recipe-meta">
+        <span>🌍 ${escapeHTML(r.cuisine)}</span>
+        <span>⏱️ Prep: ${escapeHTML(r.prep_time)}</span>
+        <span>🔥 Cook: ${escapeHTML(r.cook_time)}</span>
+        <span>📊 ${escapeHTML(r.difficulty)}</span>
+        ${diet}
+      </div>
+      <h3 class="rh">Ingredients</h3>
+      <ul class="ing-list">${ings}</ul>
+      <h3 class="rh">Steps</h3>
+      <ul class="steps-list">${steps}</ul>
+      <h3 class="rh">Variations</h3>
+      <div class="variations-box">${vars}</div>
+      <div class="tip-box">💡 <strong>Chef's Tip:</strong> ${escapeHTML(r.tips)}</div>
+    `;
+  }
+
+  // ── Save & History ────────────────────────────────
+  function saveRecipe() {
+    if (!currentRecipe) return;
+
+    const history = JSON.parse(localStorage.getItem("recipeHistory") || "[]");
+    history.unshift({
+      id: Date.now(),
+      title: currentRecipe.title,
+      cuisine: currentRecipe.cuisine,
+      date: new Date().toLocaleDateString(),
+      recipe: currentRecipe
+    });
+
+    // Keep only last 20
+    if (history.length > 20) history.pop();
+    localStorage.setItem("recipeHistory", JSON.stringify(history));
+
+    // Show feedback
+    const btn = document.querySelector(".btn-outline");
+    btn.textContent = "✅ Saved!";
+    btn.style.background = "#e8f5e9";
+    btn.style.borderColor = "#4caf50";
+    btn.style.color = "#2e7d32";
+    setTimeout(() => {
+      btn.textContent = "💾 Save Recipe";
+      btn.style = "";
+    }, 2000);
+  }
+
+  function renderHistory() {
+    const history = JSON.parse(localStorage.getItem("recipeHistory") || "[]");
+    const list = document.getElementById("history-list");
+    const noHistory = document.getElementById("no-history");
+
+    list.innerHTML = "";
+
+    if (history.length === 0) {
+      noHistory.style.display = "block";
+      return;
+    }
+    noHistory.style.display = "none";
+
+    history.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "history-card";
+      card.innerHTML = `
+        <div onclick="viewHistoryRecipe(${idx})" style="flex:1">
+          <h3>${escapeHTML(item.title)}</h3>
+          <p>🌍 ${escapeHTML(item.cuisine)} &nbsp;•&nbsp; 📅 ${escapeHTML(item.date)}</p>
+        </div>
+        <button class="delete-btn" onclick="deleteHistory(${idx})">🗑️</button>
+        <span class="arrow" onclick="viewHistoryRecipe(${idx})">›</span>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function viewHistoryRecipe(idx) {
+    const history = JSON.parse(localStorage.getItem("recipeHistory") || "[]");
+    const item = history[idx];
+
+    // Switch to home page and show recipe
+    showPage('home');
+    document.querySelectorAll(".nav-tab")[0].classList.add("active");
+    document.querySelectorAll(".nav-tab")[1].classList.remove("active");
+
+    currentRecipe = item.recipe;
+    const recipeSection = document.getElementById("recipe-section");
+    recipeSection.style.display = "block";
+    renderRecipe(item.recipe);
+    document.getElementById("recipe-actions").style.display = "block";
+    recipeSection.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function deleteHistory(idx) {
+    const history = JSON.parse(localStorage.getItem("recipeHistory") || "[]");
+    history.splice(idx, 1);
+    localStorage.setItem("recipeHistory", JSON.stringify(history));
+    renderHistory();
+  }
+
+  function clearHistory() {
+    if (confirm("Clear all saved recipes?")) {
+      localStorage.removeItem("recipeHistory");
+      renderHistory();
+    }
+  }
+</script>
+</body>
+</html>
