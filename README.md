@@ -57,23 +57,4 @@ Open:
 frontend/index.html
 ```
 
-For local backend testing, change this line in `frontend/index.html`:
 
-```js
-const API = "https://photo-recipe-backend.onrender.com";
-```
-
-to:
-
-```js
-const API = "http://localhost:8000";
-```
-
-## Resume-Accurate Description
-
-Developed an AI-based application that classifies food dishes from images and generates corresponding cooking recipes.
-
-- Integrated Roboflow object detection inference for deployed food dish models, with support for classes such as pizza, burgers, and sandwiches.
-- Added Groq vision fallback for image analysis when Roboflow deployment settings are not configured.
-- Integrated a language model to generate detailed recipes including ingredients, preparation steps, cook time, difficulty, and cooking instructions.
-- Implemented a modular FastAPI backend that separates API routes, configuration, model inference, and recipe-generation services for maintainability and scalability.
