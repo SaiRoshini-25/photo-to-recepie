@@ -1,7 +1,5 @@
 import base64
 import json
-import urllib.parse
-import urllib.request
 
 from fastapi import HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -157,9 +155,6 @@ Rules:
 async def detect_food(file: UploadFile) -> dict:
     image_bytes = await file.read()
     content_type = file.content_type or "image/jpeg"
-
-    if settings.roboflow_enabled:
-        return await run_in_threadpool(_roboflow_detect, image_bytes)
 
     return await run_in_threadpool(_groq_vision_detect, image_bytes, content_type)
 
